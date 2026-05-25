@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>家庭用药智能提醒系统</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>💊 家庭用药智能提醒系统</h1>
+    <div class="header-actions">
+      <button id="enableNotifications" class="btn btn-notification">🔔 启用通知</button>
+      <button id="openPillbox" class="btn btn-secondary">📦 药盒模拟器</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats-section">
+      <h2>📊 今日用药统计</h2>
+      <div class="stats-grid">
+        <div class="stat-card stat-total">
+          <div class="stat-number" id="statTotal">0</div>
+          <div class="stat-label">今日总剂量</div>
+        </div>
+        <div class="stat-card stat-taken">
+          <div class="stat-number" id="statTaken">0</div>
+          <div class="stat-label">已服用</div>
+        </div>
+        <div class="stat-card stat-pending">
+          <div class="stat-number" id="statPending">0</div>
+          <div class="stat-label">待服用</div>
+        </div>
+        <div class="stat-card stat-missed">
+          <div class="stat-number" id="statMissed">0</div>
+          <div class="stat-label">已漏服</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="two-columns">
+      <section class="manage-section">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="members">👨‍👩‍👧‍👦 家庭成员</button>
+          <button class="tab-btn" data-tab="medications">💊 药物管理</button>
+          <button class="tab-btn" data-tab="prescription">📷 处方识别</button>
+          <button class="tab-btn" data-tab="inventory">📦 库存管理</button>
+          <button class="tab-btn" data-tab="family">👨‍👩‍👧‍👦 家庭圈</button>
+        </div>
+
+        <div id="members-tab" class="tab-content active">
+          <form id="memberForm" class="form">
+            <h3>添加家庭成员</h3>
+            <div class="form-group">
+              <label>姓名</label>
+              <input type="text" id="memberName" required placeholder="如：张三">
+            </div>
+            <div class="form-group">
+              <label>关系</label>
+              <input type="text" id="memberRelationship" placeholder="如：父亲、母亲、儿子">
+            </div>
+            <div class="form-group">
+              <label>时区（跨时区旅行时使用）</label>
+              <select id="memberTimezone">
+                <option value="Asia/Shanghai">亚洲/上海 (UTC+8)</option>
+                <option value="Asia/Tokyo">亚洲/东京 (UTC+9)</option>
+                <option value="Asia/Singapore">亚洲/新加坡 (UTC+8)</option>
+                <option value="Asia/Hong_Kong">亚洲/香港 (UTC+8)</option>
+                <option value="Asia/Seoul">亚洲/首尔 (UTC+9)</option>
+                <option value="Asia/Dubai">亚洲/迪拜 (UTC+4)</option>
+                <option value="Europe/London">欧洲/伦敦 (UTC+0)</option>
+                <option value="Europe/Paris">欧洲/巴黎 (UTC+1)</option>
+                <option value="Europe/Berlin">欧洲/柏林 (UTC+1)</option>
+                <option value="Europe/Moscow">欧洲/莫斯科 (UTC+3)</option>
+                <option value="America/New_York">美洲/纽约 (UTC-5)</option>
+                <option value="America/Los_Angeles">美洲/洛杉矶 (UTC-8)</option>
+                <option value="America/Chicago">美洲/芝加哥 (UTC-6)</option>
+                <option value="America/Toronto">美洲/多伦多 (UTC-5)</option>
+                <option value="Australia/Sydney">澳大利亚/悉尼 (UTC+11)</option>
+                <option value="Pacific/Auckland">太平洋/奥克兰 (UTC+13)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">添加成员</button>
+          </form>
+          <div class="list-container">
+            <h3>成员列表</h3>
+            <ul id="memberList" class="list"></ul>
+          </div>
+        </div>
+
+        <div id="medications-tab" class="tab-content">
+          <div id="interactionWarning" class="warning-panel hidden">
+            <h4>⚠️ 药物相互作用警告</h4>
+            <div id="interactionWarningContent"></div>
+            <div class="warning-actions">
+              <button id="confirmAddMedication" class="btn btn-danger">仍要添加</button>
+              <button id="cancelAddMedication" class="btn btn-secondary">取消</button>
+            </div>
+          </div>
+          
+          <form id="medicationForm" class="form">
+            <h3>添加处方药</h3>
+            <div class="form-group">
+              <label>家庭成员</label>
+              <select id="medMemberId" required></select>
+            </div>
+            <div class="form-group">
+              <label>药名（商品名）</label>
+              <input type="text" id="medName" required placeholder="如：泰诺、阿莫西林">
+            </div>
+            <div class="form-group">
+              <label>通用名（化学成分，如：对乙酰氨基酚）</label>
+              <input type="text" id="medGenericName" placeholder="系统会自动识别常见药物">
+            </div>
+            <div class="form-group">
+              <label>成分（用逗号分隔，如：布洛芬，伪麻黄碱）</label>
+              <input type="text" id="medIngredients" placeholder="用于药物相互作用检测">
+            </div>
+            <div class="form-group">
+              <label>剂量</label>
+              <input type="text" id="medDosage" required placeholder="如：2片、500mg">
+            </div>
+            <div class="form-group">
+              <label>用药频次</label>
+              <select id="medFrequency" required>
+                <option value="daily">每日</option>
+                <option value="bid">每日两次</option>
+                <option value="tid">每日三次</option>
+                <option value="qid">每日四次</option>
+                <option value="weekly">每周</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>每日次数</label>
+              <input type="number" id="medTimesPerDay" min="1" max="6" value="1">
+            </div>
+            <div class="form-group">
+              <label>具体时间 (用逗号分隔)</label>
+              <input type="text" id="medSpecificTimes" placeholder="如：08:00,12:00,20:00">
+            </div>
+            <div class="form-group">
+              <label>开始日期</label>
+              <input type="date" id="medStartDate" required>
+            </div>
+            <div class="form-group">
+              <label>结束日期 (可选)</label>
+              <input type="date" id="medEndDate">
+            </div>
+            <div class="form-group">
+              <label>备注</label>
+              <textarea id="medNotes" rows="2" placeholder="如：饭后服用"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">添加药物</button>
+          </form>
+          <div class="list-container">
+            <h3>药物列表</h3>
+            <ul id="medicationList" class="list"></ul>
+          </div>
+        </div>
+
+        <div id="prescription-tab" class="tab-content">
+          <div class="form">
+            <h3>📷 处方拍照识别</h3>
+            <div class="form-group">
+              <label>选择家庭成员</label>
+              <select id="prescriptionMemberId"></select>
+            </div>
+            <div class="form-group">
+              <label>或直接输入处方文本</label>
+              <textarea id="prescriptionText" rows="4" placeholder="粘贴处方内容..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>或选择示例处方</label>
+              <select id="prescriptionSample">
+                <option value="">-- 选择示例 --</option>
+              </select>
+            </div>
+            <button id="parsePrescription" class="btn btn-primary">🔍 解析处方</button>
+          </div>
+          
+          <div id="prescriptionResults" class="results-container hidden">
+            <h4>解析结果</h4>
+            <div id="prescriptionDrugs"></div>
+            <div class="action-buttons">
+              <button id="confirmPrescription" class="btn btn-primary">✅ 确认添加</button>
+              <button id="clearPrescription" class="btn btn-secondary">清空</button>
+            </div>
+          </div>
+          
+          <div class="list-container">
+            <h3>处方历史</h3>
+            <ul id="prescriptionHistory" class="list"></ul>
+          </div>
+        </div>
+
+        <div id="inventory-tab" class="tab-content">
+          <div class="inventory-panel">
+            <div id="lowStockAlerts" class="warning-panel hidden">
+              <h4>⚠️ 库存预警</h4>
+              <div id="lowStockContent"></div>
+            </div>
+            
+            <div class="form">
+              <h3>📦 库存管理</h3>
+              <div class="form-group">
+                <label>选择药物</label>
+                <select id="inventoryMedication"></select>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>库存数量</label>
+                  <input type="number" id="inventoryQuantity" min="0" value="0">
+                </div>
+                <div class="form-group">
+                  <label>单位</label>
+                  <select id="inventoryUnit">
+                    <option value="片">片</option>
+                    <option value="粒">粒</option>
+                    <option value="毫升">毫升</option>
+                    <option value="克">克</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>低库存阈值</label>
+                  <input type="number" id="inventoryThreshold" min="0" value="10">
+                </div>
+              </div>
+              <button id="setInventory" class="btn btn-primary">💾 设置库存</button>
+            </div>
+          </div>
+          
+          <div class="list-container">
+            <h3>库存列表</h3>
+            <ul id="inventoryList" class="list"></ul>
+          </div>
+        </div>
+
+        <div id="family-tab" class="tab-content">
+          <div class="form">
+            <h3>👨‍👩‍👧‍👦 家庭圈管理</h3>
+            <div class="form-group">
+              <label>当前用户</label>
+              <select id="familyCurrentUser"></select>
+            </div>
+            <div class="form-group">
+              <label>创建新家庭圈</label>
+              <input type="text" id="familyCircleName" placeholder="家庭圈名称">
+            </div>
+            <button id="createFamilyCircle" class="btn btn-primary">➕ 创建家庭圈</button>
+          </div>
+          
+          <div class="family-circles-list">
+            <h3>我的家庭圈</h3>
+            <div id="familyCircleList"></div>
+          </div>
+          
+          <div id="familyCircleDetail" class="family-circle-detail hidden">
+            <h4 id="familyCircleDetailName">家庭圈详情</h4>
+            <div class="circle-summary" id="circleSummary"></div>
+            <div class="tabs small-tabs">
+              <button class="tab-btn active" data-subtab="family-members">成员</button>
+              <button class="tab-btn" data-subtab="family-records">今日用药</button>
+              <button class="tab-btn" data-subtab="family-inventory">库存</button>
+              <button class="tab-btn" data-subtab="family-activity">活动</button>
+            </div>
+            <div id="family-members-subtab" class="subtab-content active"></div>
+            <div id="family-records-subtab" class="subtab-content"></div>
+            <div id="family-inventory-subtab" class="subtab-content"></div>
+            <div id="family-activity-subtab" class="subtab-content"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="today-section">
+        <h2>📋 今日用药计划</h2>
+        <div id="todayList" class="medication-timeline"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="notificationPopup" class="notification-popup hidden">
+    <div class="notification-content">
+      <h3>⏰ 服药提醒</h3>
+      <div id="notificationDetails"></div>
+      <div class="notification-actions">
+        <button id="confirmTaken" class="btn btn-primary">✅ 已服用</button>
+        <button id="dismissNotif" class="btn btn-secondary">稍后提醒</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

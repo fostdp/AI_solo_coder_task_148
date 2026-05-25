@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能药盒模拟器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      min-height: 100vh;
+      color: #333;
+      padding: 2rem;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      color: white;
+      font-size: 2rem;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 1rem;
+      color: white;
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      background: rgba(255,255,255,0.2);
+      border-radius: 8px;
+      transition: all 0.3s;
+    }
+
+    .back-link:hover {
+      background: rgba(255,255,255,0.3);
+    }
+
+    .pillbox-container {
+      background: white;
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    .status-panel {
+      background: #f0fdf4;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      border: 2px solid #bbf7d0;
+    }
+
+    .status-panel h2 {
+      color: #166534;
+      margin-bottom: 0.5rem;
+    }
+
+    .status-text {
+      color: #15803d;
+      font-size: 1.1rem;
+    }
+
+    .pillbox {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .compartment {
+      position: relative;
+      aspect-ratio: 1;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+
+    .compartment:hover {
+      transform: scale(1.05);
+    }
+
+    .compartment-inner {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(145deg, #e8e8e8, #ffffff);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 5px 5px 15px #d1d1d1, -5px -5px 15px #ffffff;
+      transition: all 0.5s;
+      padding: 1rem;
+      text-align: center;
+      border: 3px solid #e5e7eb;
+    }
+
+    .compartment.open .compartment-inner {
+      background: linear-gradient(145deg, #fef3c7, #fde68a);
+      border-color: #f59e0b;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+      animation: pulse 1s infinite;
+    }
+
+    .compartment.assigned .compartment-inner {
+      border-color: #10b981;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(245, 158, 11, 0.5); }
+      50% { box-shadow: 0 0 40px rgba(245, 158, 11, 0.8); }
+    }
+
+    .compartment-number {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #667eea;
+      margin-bottom: 0.5rem;
+    }
+
+    .compartment-medicine {
+      font-size: 0.85rem;
+      color: #374151;
+      font-weight: 500;
+    }
+
+    .compartment-member {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 0.25rem;
+    }
+
+    .compartment-status {
+      font-size: 0.7rem;
+      margin-top: 0.5rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 12px;
+    }
+
+    .compartment-status.closed {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .compartment-status.open {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .assign-panel {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .assign-panel h3 {
+      color: #374151;
+      margin-bottom: 1rem;
+    }
+
+    .assign-form {
+      display: grid;
+      grid-template-columns: 1fr 2fr auto;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group label {
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+      color: #374151;
+      font-size: 0.9rem;
+    }
+
+    .form-group select {
+      padding: 0.75rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 1rem;
+      background: white;
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: 500;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+
+    .instructions {
+      background: #eff6ff;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      border-left: 4px solid #3b82f6;
+    }
+
+    .instructions h3 {
+      color: #1e40af;
+      margin-bottom: 1rem;
+    }
+
+    .instructions ul {
+      list-style: none;
+    }
+
+    .instructions li {
+      padding: 0.5rem 0;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .instructions li::before {
+      content: "💡";
+    }
+
+    .log-panel {
+      background: #fefce8;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      border-left: 4px solid #eab308;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .log-panel h3 {
+      color: #854d0e;
+      margin-bottom: 1rem;
+    }
+
+    .log-list {
+      list-style: none;
+    }
+
+    .log-list li {
+      padding: 0.5rem 0;
+      color: #713f12;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #fef08a;
+    }
+
+    .log-list li:last-child {
+      border-bottom: none;
+    }
+
+    .log-time {
+      color: #a16207;
+      font-weight: bold;
+    }
+
+    @media (max-width: 768px) {
+      .pillbox {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .assign-form {
+        grid-template-columns: 1fr;
+      }
+
+      body {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📦 智能药盒模拟器</h1>
+      <a href="/" class="back-link">← 返回主页面</a>
+    </header>
+
+    <div class="pillbox-container">
+      <div class="status-panel">
+        <h2>📡 药盒状态</h2>
+        <p class="status-text" id="statusText">正在连接药盒...</p>
+      </div>
+
+      <div class="pillbox" id="pillboxGrid">
+      </div>
+
+      <div class="assign-panel">
+        <h3>🔗 分配药物到药盒</h3>
+        <div class="assign-form">
+          <div class="form-group">
+            <label>药盒格子</label>
+            <select id="compartmentSelect">
+              <option value="1">格子 1</option>
+              <option value="2">格子 2</option>
+              <option value="3">格子 3</option>
+              <option value="4">格子 4</option>
+              <option value="5">格子 5</option>
+              <option value="6">格子 6</option>
+              <option value="7">格子 7</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>选择药物</label>
+            <select id="medicationSelect">
+              <option value="">-- 请先在主页面添加药物 --</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="assignBtn">分配</button>
+        </div>
+      </div>
+
+      <div class="instructions">
+        <h3>📖 使用说明</h3>
+        <ul>
+          <li>点击药盒格子模拟"打开"操作</li>
+          <li>打开分配了药物的格子会自动确认服药</li>
+          <li>使用上方表单将药物分配到指定格子</li>
+          <li>主页面会实时显示服药状态变化</li>
+        </ul>
+      </div>
+
+      <div class="log-panel">
+        <h3>📋 操作日志</h3>
+        <ul class="log-list" id="logList">
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '';
+    let compartments = [];
+    let medications = [];
+
+    function addLog(message) {
+      const logList = document.getElementById('logList');
+      const time = new Date().toLocaleTimeString('zh-CN');
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="log-time">[${time}]</span> ${message}`;
+      logList.insertBefore(li, logList.firstChild);
+    }
+
+    async function loadPillboxStatus() {
+      try {
+        compartments = await fetch(`${API_BASE}/api/pillbox/status`).then(r => r.json());
+        renderPillbox();
+        document.getElementById('statusText').textContent = '✅ 药盒已连接，状态正常';
+      } catch (err) {
+        console.error('加载药盒状态失败:', err);
+        document.getElementById('statusText').textContent = '❌ 连接失败，请检查服务器';
+      }
+    }
+
+    async function loadMedications() {
+      try {
+        medications = await fetch(`${API_BASE}/api/medications`).then(r => r.json());
+        const select = document.getElementById('medicationSelect');
+        
+        if (medications.length === 0) {
+          select.innerHTML = '<option value="">-- 请先在主页面添加药物 --</option>';
+        } else {
+          select.innerHTML = medications.map(m => 
+            `<option value="${m.id}">${m.member_name} - ${m.name} (${m.dosage})</option>`
+          ).join('');
+        }
+      } catch (err) {
+        console.error('加载药物失败:', err);
+      }
+    }
+
+    function renderPillbox() {
+      const grid = document.getElementById('pillboxGrid');
+      grid.innerHTML = compartments.map(comp => `
+        <div class="compartment ${comp.is_open ? 'open' : ''} ${comp.medication_id ? 'assigned' : ''}" 
+             data-compartment="${comp.compartment}"
+             onclick="openCompartment(${comp.compartment})">
+          <div class="compartment-inner">
+            <div class="compartment-number">${comp.compartment}</div>
+            ${comp.medication_name ? `
+              <div class="compartment-medicine">💊 ${comp.medication_name}</div>
+              <div class="compartment-member">👤 ${comp.member_name}</div>
+            ` : `
+              <div class="compartment-medicine">空</div>
+            `}
+            <div class="compartment-status ${comp.is_open ? 'open' : 'closed'}">
+              ${comp.is_open ? '🔓 已打开' : '🔒 已关闭'}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function openCompartment(compartmentNum) {
+      addLog(`正在打开格子 ${compartmentNum}...`);
+      
+      try {
+        const response = await fetch(`${API_BASE}/api/pillbox/open/${compartmentNum}`, {
+          method: 'POST'
+        });
+        const result = await response.json();
+        
+        if (result.success) {
+          addLog(`✅ 格子 ${compartmentNum} 已打开`);
+          
+          if (result.autoConfirmed) {
+            addLog(`🎉 自动确认服药: ${result.medication}`);
+          }
+        }
+        
+        await loadPillboxStatus();
+      } catch (err) {
+        addLog('❌ 操作失败: ' + err.message);
+        console.error(err);
+      }
+    }
+
+    async function assignMedication() {
+      const compartment = document.getElementById('compartmentSelect').value;
+      const medicationId = document.getElementById('medicationSelect').value;
+      
+      if (!medicationId) {
+        alert('请选择药物');
+        return;
+      }
+      
+      const med = medications.find(m => m.id === parseInt(medicationId));
+      
+      try {
+        await fetch(`${API_BASE}/api/pillbox/assign`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            compartment: parseInt(compartment),
+            medication_id: parseInt(medicationId)
+          })
+        });
+        
+        addLog(`🔗 已将 "${med.name}" 分配到格子 ${compartment}`);
+        await loadPillboxStatus();
+      } catch (err) {
+        addLog('❌ 分配失败: ' + err.message);
+      }
+    }
+
+    async function init() {
+      addLog('🚀 药盒模拟器启动');
+      
+      await loadPillboxStatus();
+      await loadMedications();
+      
+      document.getElementById('assignBtn').addEventListener('click', assignMedication);
+      
+      setInterval(loadPillboxStatus, 3000);
+      
+      addLog('✅ 初始化完成，点击格子模拟打开药盒');
+    }
+
+    window.openCompartment = openCompartment;
+    init();
+  </script>
+</body>
+</html>
